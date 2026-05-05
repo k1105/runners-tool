@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Curve Type Fitter</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="icon-defs" focusable="false">
+      <symbol id="icon-random" viewBox="0 0 24 24">
+        <path d="M16 3h5v5" />
+        <path d="M4 20 21 3" />
+        <path d="M21 16v5h-5" />
+        <path d="M15 15l6 6" />
+        <path d="M4 4l5 5" />
+      </symbol>
+      <symbol id="icon-match" viewBox="0 0 24 24">
+        <path d="M4 17c4 0 4-10 8-10s4 10 8 10" />
+        <path d="M5 7h4" />
+        <path d="M15 7h4" />
+        <path d="M7 5v4" />
+        <path d="M17 5v4" />
+      </symbol>
+      <symbol id="icon-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4" />
+        <path d="m7 9 5-5 5 5" />
+        <path d="M5 20h14" />
+      </symbol>
+      <symbol id="icon-export" viewBox="0 0 24 24">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 21h14" />
+      </symbol>
+      <symbol id="icon-reset" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7" />
+        <path d="M3 4v6h6" />
+      </symbol>
+      <symbol id="icon-grid" viewBox="0 0 24 24">
+        <path d="M4 4h16v16H4z" />
+        <path d="M4 12h16" />
+        <path d="M12 4v16" />
+      </symbol>
+    </svg>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">C</span>
+          <div>
+            <h1>Curve Type Fitter</h1>
+            <p>SVG曲線と文字パスのフィッティングツール</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="appStatus">Interface Prototype</span>
+          <button class="icon-button" id="resetButton" type="button" title="初期化" aria-label="初期化">
+            <svg><use href="#icon-reset"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="panel controls-panel" aria-label="入力設定">
+          <section class="control-section">
+            <div class="section-head">
+              <span class="step-index">1</span>
+              <h2>ターゲット曲線</h2>
+            </div>
+
+            <label class="field">
+              <span>Seed</span>
+              <input id="seedInput" type="number" min="1" max="999999" value="4312" />
+            </label>
+
+            <label class="field">
+              <span>ベジェ数</span>
+              <select id="segmentInput">
+                <option value="2">2 segments</option>
+                <option value="3" selected>3 segments</option>
+                <option value="4">4 segments</option>
+                <option value="5">5 segments</option>
+              </select>
+            </label>
+
+            <label class="range-field">
+              <span>サンプル点</span>
+              <output id="sampleValue">32</output>
+              <input id="sampleInput" type="range" min="12" max="80" value="32" />
+            </label>
+
+            <button class="primary-button" id="randomCurveButton" type="button">
+              <svg><use href="#icon-random"></use></svg>
+              曲線生成
+            </button>
+          </section>
+
+          <section class="control-section">
+            <div class="section-head">
+              <span class="step-index">2</span>
+              <h2>文字パス</h2>
+            </div>
+
+            <label class="field">
+              <span>対象文字</span>
+              <input id="glyphTextInput" type="text" value="SVG" maxlength="12" />
+            </label>
+
+            <label class="field">
+              <span>パス単位</span>
+              <select id="pathModeInput">
+                <option value="glyph" selected>Glyph outline</option>
+                <option value="contour">Contour group</option>
+                <option value="stroke">Stroke-like curve</option>
+              </select>
+            </label>
+
+            <div class="drop-target" id="dropTarget">
+              <input id="fileInput" type="file" accept=".svg,image/svg+xml" multiple />
+              <button class="secondary-button" id="uploadButton" type="button">
+                <svg><use href="#icon-upload"></use></svg>
+                SVG追加
+              </button>
+              <span id="fileSummary">未選択</span>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-head">
+              <span class="step-index">3</span>
+              <h2>照合設定</h2>
+            </div>
+
+            <div class="segmented-control" role="tablist" aria-label="照合モード">
+              <button class="segment-option is-active" data-fit-mode="balanced" type="button">混合</button>
+              <button class="segment-option" data-fit-mode="tangent" type="button">向き</button>
+              <button class="segment-option" data-fit-mode="curvature" type="button">曲率</button>
+            </div>
+
+            <label class="range-field">
+              <span>接線重み</span>
+              <output id="tangentValue">0.58</output>
+              <input id="tangentInput" type="range" min="0" max="1" step="0.01" value="0.58" />
+            </label>
+
+            <label class="range-field">
+              <span>曲率重み</span>
+              <output id="curvatureValue">0.34</output>
+              <input id="curvatureInput" type="range" min="0" max="1" step="0.01" value="0.34" />
+            </label>
+
+            <label class="range-field">
+              <span>拡大許容</span>
+              <output id="scaleValue">18%</output>
+              <input id="scaleInput" type="range" min="0" max="50" value="18" />
+            </label>
+
+            <button class="primary-button" id="matchButton" type="button">
+              <svg><use href="#icon-match"></use></svg>
+              照合プレビュー
+            </button>
+          </section>
+        </aside>
+
+        <section class="preview-panel" aria-label="SVGプレビュー">
+          <div class="preview-toolbar">
+            <div class="view-tabs" role="tablist" aria-label="表示">
+              <button class="view-tab" data-view="target" type="button">Target</button>
+              <button class="view-tab is-active" data-view="fit" type="button">Fit</button>
+              <button class="view-tab" data-view="output" type="button">Output</button>
+            </div>
+            <button class="icon-button" id="gridButton" type="button" title="グリッド" aria-label="グリッド">
+              <svg><use href="#icon-grid"></use></svg>
+            </button>
+          </div>
+
+          <div class="stage-frame">
+            <svg id="previewSvg" viewBox="0 0 960 620" role="img" aria-label="曲線と文字パスのプレビュー">
+              <defs>
+                <pattern id="gridPattern" width="32" height="32" patternUnits="userSpaceOnUse">
+                  <path d="M 32 0 L 0 0 0 32" />
+                </pattern>
+              </defs>
+              <rect class="grid-layer" width="960" height="620" fill="url(#gridPattern)" />
+              <g id="controlNetGroup" class="control-net"></g>
+              <path id="targetCurvePath" class="target-curve" d="" />
+              <g id="sampleGroup" class="sample-points"></g>
+              <g id="fitGuideGroup" class="fit-guides"></g>
+              <g id="glyphGroup" class="glyph-output"></g>
+              <g id="axisGroup" class="axis-layer">
+                <path d="M80 560H880" />
+                <path d="M80 560V70" />
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <aside class="panel inspector-panel" aria-label="結果">
+          <section class="control-section">
+            <div class="section-head">
+              <span class="step-index">4</span>
+              <h2>候補</h2>
+            </div>
+            <div class="candidate-list" id="candidateList"></div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-head">
+              <span class="step-index">5</span>
+              <h2>変換</h2>
+            </div>
+            <dl class="metrics-grid">
+              <div>
+                <dt>Best</dt>
+                <dd id="bestGlyphMetric">-</dd>
+              </div>
+              <div>
+                <dt>Score</dt>
+                <dd id="scoreMetric">-</dd>
+              </div>
+              <div>
+                <dt>Angle</dt>
+                <dd id="angleMetric">-</dd>
+              </div>
+              <div>
+                <dt>Scale</dt>
+                <dd id="scaleMetric">-</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="control-section">
+            <div class="section-head">
+              <span class="step-index">6</span>
+              <h2>出力</h2>
+            </div>
+            <button class="secondary-button" id="exportButton" type="button">
+              <svg><use href="#icon-export"></use></svg>
+              SVGプレビュー生成
+            </button>
+            <textarea id="exportText" readonly spellcheck="false" aria-label="出力SVG"></textarea>
+          </section>
+        </aside>
+      </main>
+    </div>
+  </body>
+</html>
